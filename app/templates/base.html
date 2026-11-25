@@ -58,6 +58,11 @@
                        href="{{ url_for('main.dashboard') }}">
                         <i class="bi bi-speedometer2 me-2"></i>Dashboard
                     </a>
+                    <a class="nav-link {% if request.endpoint and request.endpoint.startswith('investigations.') %}active{% endif %}"
+                       href="{{ url_for('investigations.list_investigations') }}">
+                        <i class="bi bi-folder2-open me-2"></i>
+                        {% if current_user.role == 'investigator' %}My Investigations{% elif current_user.role == 'reviewer' %}Assigned Cases{% else %}Investigations{% endif %}
+                    </a>
                     {% if current_user.role == 'administrator' %}
                     <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.users') or request.endpoint in ['admin.create_user', 'admin.edit_user'] %}active{% endif %}"
                        href="{{ url_for('admin.users') }}">

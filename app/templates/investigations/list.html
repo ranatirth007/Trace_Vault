@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Investigations{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">
+            {% if current_user.role == 'investigator' %}My Investigations
+            {% elif current_user.role == 'reviewer' %}Assigned Cases
+            {% else %}All Investigations{% endif %}
+        </h1>
+        <p class="text-muted mb-0">Track cybersecurity incidents and digital evidence scope.</p>
+    </div>
+    {% if current_user.role == 'investigator' %}
+    <a href="{{ url_for('investigations.create_investigation') }}" class="btn btn-primary">
+        <i class="bi bi-plus-lg me-1"></i>New Investigation
+    </a>
+    {% endif %}
+</div>
+
+<div class="tv-panel p-3 mb-4">
+    <form method="GET" class="row g-2 align-items-end">
+        <div class="col-md-5">
+            <label for="q" class="form-label small fw-semibold">Search Title or Description</label>
+            <input type="text" id="q" name="q" value="{{ q }}" class="form-control" placeholder="Search investigations...">
+        </div>
+        <div class="col-md-3">
+            <label for="status" class="form-label small fw-semibold">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All Statuses</option>
+                <option value="open" {% if status_filter == 'open' %}selected{% endif %}>Open</option>
+                <option value="in_progress" {% if status_filter == 'in_progress' %}selected{% endif %}>In Progress</option>
+                <option value="closed" {% if status_filter == 'closed' %}selected{% endif %}>Closed</option>
+            </select>
+        </div>
+        <div class="col-md-2">
+            <label for="severity" class="form-label small fw-semibold">Severity</label>
+            <select id="severity" name="severity" class="form-select">
+                <option value="">All</option>
+                <option value="low" {% if severity_filter == 'low' %}selected{% endif %}>Low</option>
+                <option value="medium" {% if severity_filter == 'medium' %}selected{% endif %}>Medium</option>
+                <option value="high" {% if severity_filter == 'high' %}selected{% endif %}>High</option>
+                <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>Critical</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-grid">
+            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        </div>
+    </form>
+</div>
+
+<div class="tv-panel p-0 overflow-hidden">
+    {% if investigations %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Severity</th>
+                    <th>Status</th>
+                    <th>Lead Investigator</th>
+                    <th>Assigned Reviewer</th>
+                    <th>Updated</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for inv in investigations %}
+                <tr>
+                    <td>#{{ inv.id }}</td>
+                    <td class="fw-semibold">
+                        <a href="{{ url_for('investigations.detail', inv_id=inv.id) }}" class="text-decoration-none">
+                            {{ inv.title }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'danger' if inv.severity == 'critical' else ('warning text-dark' if inv.severity == 'high' else ('info text-dark' if inv.severity == 'medium' else 'secondary')) }}">
+                            {{ inv.severity|capitalize }}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge bg-{{ 'success' if inv.status == 'open' else ('primary' if inv.status == 'in_progress' else 'dark') }}">
+                            {{ inv.status|replace('_', ' ')|title }}
+                        </span>
+                    </td>
+                    <td>{{ inv.creator.name }}</td>
+                    <td>{{ inv.assigned_reviewer.name if inv.assigned_reviewer else 'Unassigned' }}</td>
+                    <td class="small text-muted">{{ inv.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('investigations.detail', inv_id=inv.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="p-4 text-center text-muted">
+        No investigations found.
+        {% if current_user.role == 'investigator' %}
+            <a href="{{ url_for('investigations.create_investigation') }}">Create your first investigation</a>.
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
