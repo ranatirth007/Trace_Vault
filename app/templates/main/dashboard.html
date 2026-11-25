@@ -3,19 +3,183 @@
 {% block title %}Dashboard{% endblock %}
 
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.name }}</h1>
-        <p class="text-muted mb-0">Role: <span class="badge bg-primary">{{ current_user.role|capitalize }}</span></p>
+        <p class="text-muted mb-0">
+            Role: <span class="badge bg-primary">{{ current_user.role|capitalize }}</span>
+        </p>
+    </div>
+    {% if current_user.role == 'investigator' %}
+    <div class="d-flex gap-2">
+        <a href="{{ url_for('investigations.create_investigation') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>New Investigation
+        </a>
+        <a href="{{ url_for('evidence.create_evidence') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-fingerprint me-1"></i>Register Evidence
+        </a>
+    </div>
+    {% elif current_user.role == 'administrator' %}
+    <a href="{{ url_for('admin.create_user') }}" class="btn btn-primary btn-sm">
+        <i class="bi bi-person-plus me-1"></i>Create User
+    </a>
+    {% endif %}
+</div>
+
+{% if current_user.role == 'administrator' %}
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Total Users</div>
+            <div class="h3 fw-bold mb-0">{{ stats.total_users }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Total Investigations</div>
+            <div class="h3 fw-bold mb-0">{{ stats.total_investigations }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Total Evidence Records</div>
+            <div class="h3 fw-bold mb-0">{{ stats.total_evidence }}</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Pending Reviews</div>
+            <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+        </div>
     </div>
 </div>
 
 <div class="tv-panel p-4">
-    <h2 class="h5 fw-semibold mb-2">Session Active</h2>
-    <p class="text-muted mb-0">
-        You are signed in as <strong>{{ current_user.email }}</strong>.
-        Role-specific management modules (Users, Investigations, Evidence, Chain of Custody, and Audit Logs)
-        will be connected in the upcoming milestones.
-    </p>
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-semibold mb-0">Recent System Activity</h2>
+        <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-primary">View All Logs</a>
+    </div>
+    {% if recent_items %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Timestamp</th><th>Actor</th><th>Action</th><th>Details</th></tr>
+            </thead>
+            <tbody>
+                {% for item in recent_items %}
+                <tr>
+                    <td class="small text-muted">{{ item.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>{{ item.actor_email or 'System' }}</td>
+                    <td><span class="badge bg-secondary">{{ item.action }}</span></td>
+                    <td class="small">{{ item.details or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No recent activity logged yet.</p>
+    {% endif %}
 </div>
+
+{% elif current_user.role == 'investigator' %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">My Investigations</div>
+            <div class="h3 fw-bold mb-0">{{ stats.my_investigations }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Evidence Registered</div>
+            <div class="h3 fw-bold mb-0">{{ stats.evidence_registered }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Pending Verification</div>
+            <div class="h3 fw-bold mb-0">{{ stats.pending_verification }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="tv-panel p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-semibold mb-0">Recent Investigation &amp; Custody Activity</h2>
+        <a href="{{ url_for('evidence.custody_history') }}" class="btn btn-sm btn-outline-primary">Full Custody Log</a>
+    </div>
+    {% if recent_items %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Timestamp</th><th>Evidence</th><th>Action</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+                {% for c in recent_items %}
+                <tr>
+                    <td class="small text-muted">{{ c.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td><a href="{{ url_for('evidence.detail', ev_id=c.evidence_id) }}" class="text-decoration-none">{{ c.evidence.evidence_name }}</a></td>
+                    <td>{{ c.action }}</td>
+                    <td class="small">{{ c.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No custody activity recorded yet. Create an investigation to get started.</p>
+    {% endif %}
+</div>
+
+{% elif current_user.role == 'reviewer' %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Assigned Investigations</div>
+            <div class="h3 fw-bold mb-0">{{ stats.assigned_investigations }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Pending Evidence Reviews</div>
+            <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-3">
+            <div class="text-muted small">Completed Reviews</div>
+            <div class="h3 fw-bold mb-0">{{ stats.completed_reviews }}</div>
+        </div>
+    </div>
+</div>
+
+<div class="tv-panel p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-semibold mb-0">Recent Review Activity</h2>
+        <a href="{{ url_for('evidence.list_evidence') }}" class="btn btn-sm btn-outline-primary">Review Queue</a>
+    </div>
+    {% if recent_items %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr><th>Timestamp</th><th>Evidence</th><th>Decision</th><th>Notes</th></tr>
+            </thead>
+            <tbody>
+                {% for r in recent_items %}
+                <tr>
+                    <td class="small text-muted">{{ r.reviewed_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td><a href="{{ url_for('evidence.detail', ev_id=r.evidence_id) }}" class="text-decoration-none">{{ r.evidence.evidence_name }}</a></td>
+                    <td><span class="badge bg-{{ 'success' if r.decision == 'verified' else 'secondary' }}">{{ r.decision|replace('_', ' ')|title }}</span></td>
+                    <td class="small">{{ r.notes }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No reviews submitted yet.</p>
+    {% endif %}
+</div>
+{% endif %}
 {% endblock %}

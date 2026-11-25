@@ -80,6 +80,10 @@
                        href="{{ url_for('admin.users') }}">
                         <i class="bi bi-people me-2"></i>Users
                     </a>
+                    <a class="nav-link {% if request.endpoint == 'admin.audit_logs' %}active{% endif %}"
+                       href="{{ url_for('admin.audit_logs') }}">
+                        <i class="bi bi-journal-text me-2"></i>Audit Logs
+                    </a>
                     <a class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}"
                        href="{{ url_for('admin.settings') }}">
                         <i class="bi bi-sliders me-2"></i>Settings

@@ -64,6 +64,8 @@ def create_app(config_name: str | None = None) -> Flask:
     # Security headers on every response
     @app.after_request
     def _apply_security_headers(response):
+        from flask_login import current_user
+
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
@@ -75,6 +77,9 @@ def create_app(config_name: str | None = None) -> Flask:
             "img-src 'self' data:; "
             "frame-ancestors 'none';"
         )
+        if current_user.is_authenticated:
+            response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+            response.headers["Pragma"] = "no-cache"
         return response
 
     # Generic error handlers (no stack traces or internal details leaked)

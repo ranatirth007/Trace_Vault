@@ -6,7 +6,7 @@ from flask_login import current_user
 from app.admin import admin_bp
 from app.admin.forms import AdminCreateUserForm, AdminEditUserForm
 from app.extensions import db
-from app.models import User
+from app.models import AuditLog, User
 from app.security import log_audit_event, role_required
 
 
@@ -169,3 +169,37 @@ def settings():
         "csrf_enabled": current_app.config.get("WTF_CSRF_ENABLED", True),
     }
     return render_template("admin/settings.html", settings=config_snapshot)
+
+
+@admin_bp.route("/audit-logs")
+@role_required("administrator")
+def audit_logs():
+    """Display chronological system-wide audit logs with filtering."""
+    q = request.args.get("q", "").strip()
+    action_filter = request.args.get("action", "").strip()
+
+    query = AuditLog.query
+    if q:
+        like_term = f"%{q}%"
+        query = query.filter(
+            db.or_(
+                AuditLog.actor_email.ilike(like_term),
+                AuditLog.details.ilike(like_term),
+                AuditLog.action.ilike(like_term),
+            )
+        )
+    if action_filter:
+        query = query.filter(AuditLog.action == action_filter)
+
+    logs = query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).limit(200).all()
+    distinct_actions = [
+        row[0]
+        for row in db.session.query(AuditLog.action).distinct().order_by(AuditLog.action.asc()).all()
+    ]
+    return render_template(
+        "admin/audit_logs.html",
+        logs=logs,
+        q=q,
+        action_filter=action_filter,
+        distinct_actions=distinct_actions,
+    )
