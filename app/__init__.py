@@ -42,8 +42,10 @@ def create_app(config_name: str | None = None) -> Flask:
     from app import models  # noqa: F401
 
     # Register blueprints
+    from app.auth import auth_bp
     from app.main import main_bp
 
+    app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
 
     # Create database tables

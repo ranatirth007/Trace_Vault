@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h1 class="h3 fw-bold mb-1">Welcome, {{ current_user.name }}</h1>
+        <p class="text-muted mb-0">Role: <span class="badge bg-primary">{{ current_user.role|capitalize }}</span></p>
+    </div>
+</div>
+
+<div class="tv-panel p-4">
+    <h2 class="h5 fw-semibold mb-2">Session Active</h2>
+    <p class="text-muted mb-0">
+        You are signed in as <strong>{{ current_user.email }}</strong>.
+        Role-specific management modules (Users, Investigations, Evidence, Chain of Custody, and Audit Logs)
+        will be connected in the upcoming milestones.
+    </p>
+</div>
+{% endblock %}
