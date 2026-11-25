@@ -1,0 +1,7 @@
+"""Administrator blueprint for user management, audit logs, and settings."""
+
+from flask import Blueprint
+
+admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+
+from app.admin import routes  # noqa: E402, F401

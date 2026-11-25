@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+
+{% block title %}Security & Application Settings{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+    <h1 class="h3 fw-bold mb-1">Application Security Settings</h1>
+    <p class="text-muted mb-0">Active server-side configuration enforced by TraceVault.</p>
+</div>
+
+<div class="tv-panel p-4">
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0">
+            <tbody>
+                <tr>
+                    <th style="width: 35%;">Session Inactivity Timeout</th>
+                    <td>{{ settings.session_timeout_minutes }} minutes</td>
+                </tr>
+                <tr>
+                    <th>Session Cookie Flags</th>
+                    <td>
+                        <code>HttpOnly={{ settings.session_httponly }}</code>,
+                        <code>SameSite={{ settings.session_samesite }}</code>,
+                        <code>Secure={{ settings.session_secure }}</code>
+                    </td>
+                </tr>
+                <tr>
+                    <th>CSRF Protection</th>
+                    <td><span class="badge bg-{{ 'success' if settings.csrf_enabled else 'warning' }}">{{ 'Enabled' if settings.csrf_enabled else 'Disabled' }}</span></td>
+                </tr>
+                <tr>
+                    <th>Brute-Force Lockout Policy</th>
+                    <td>{{ settings.max_failed_logins }} failed attempts &rarr; {{ settings.lockout_minutes }}-minute lockout</td>
+                </tr>
+                <tr>
+                    <th>Evidence Upload Size Limit</th>
+                    <td>{{ settings.max_upload_mb }} MB</td>
+                </tr>
+                <tr>
+                    <th>Allowed Evidence File Extensions</th>
+                    <td><code>{{ settings.allowed_extensions | join(', ') }}</code></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -42,11 +42,16 @@ def create_app(config_name: str | None = None) -> Flask:
     from app import models  # noqa: F401
 
     # Register blueprints
+    from app.admin import admin_bp
     from app.auth import auth_bp
     from app.main import main_bp
 
+    app.register_blueprint(admin_bp)
     app.register_blueprint(auth_bp)
     app.register_blueprint(main_bp)
+
+    # Register CLI commands
+    _register_cli(app)
 
     # Create database tables
     with app.app_context():
@@ -83,3 +88,30 @@ def create_app(config_name: str | None = None) -> Flask:
         return render_template("errors/500.html"), 500
 
     return app
+
+
+def _register_cli(app: Flask) -> None:
+    """Register Flask CLI helper commands."""
+    import click
+    from app.models import User
+
+    @app.cli.command("create-admin")
+    @click.option("--name", prompt="Admin full name")
+    @click.option("--email", prompt="Admin email")
+    @click.option("--password", prompt=True, hide_input=True, confirmation_prompt=True)
+    def create_admin_cmd(name: str, email: str, password: str):
+        """Bootstrap an administrator account without hardcoding credentials."""
+        normalised_email = email.strip().lower()
+        if User.query.filter_by(email=normalised_email).first():
+            click.echo("Error: A user with that email already exists.")
+            return
+        admin_user = User(
+            name=name.strip(),
+            email=normalised_email,
+            role="administrator",
+            is_active=True,
+        )
+        admin_user.set_password(password)
+        db.session.add(admin_user)
+        db.session.commit()
+        click.echo(f"Administrator '{admin_user.email}' created successfully.")

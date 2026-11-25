@@ -23,9 +23,6 @@
                 <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
                     {% if current_user.is_authenticated %}
                     <li class="nav-item">
-                        <a class="nav-link" href="{{ url_for('main.dashboard') }}">Dashboard</a>
-                    </li>
-                    <li class="nav-item">
                         <span class="navbar-text text-light small px-2">
                             <i class="bi bi-person-badge me-1"></i>{{ current_user.name }} ({{ current_user.role|capitalize }})
                         </span>
@@ -52,6 +49,43 @@
         </div>
     </nav>
 
+    {% if current_user.is_authenticated %}
+    <div class="container-fluid flex-grow-1">
+        <div class="row">
+            <aside class="col-md-3 col-lg-2 tv-sidebar p-3">
+                <nav aria-label="Sidebar navigation" class="nav flex-column">
+                    <a class="nav-link {% if request.endpoint == 'main.dashboard' %}active{% endif %}"
+                       href="{{ url_for('main.dashboard') }}">
+                        <i class="bi bi-speedometer2 me-2"></i>Dashboard
+                    </a>
+                    {% if current_user.role == 'administrator' %}
+                    <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.users') or request.endpoint in ['admin.create_user', 'admin.edit_user'] %}active{% endif %}"
+                       href="{{ url_for('admin.users') }}">
+                        <i class="bi bi-people me-2"></i>Users
+                    </a>
+                    <a class="nav-link {% if request.endpoint == 'admin.settings' %}active{% endif %}"
+                       href="{{ url_for('admin.settings') }}">
+                        <i class="bi bi-sliders me-2"></i>Settings
+                    </a>
+                    {% endif %}
+                </nav>
+            </aside>
+            <main class="col-md-9 col-lg-10 p-4">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                    {% if messages %}
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show" role="alert">
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                            </div>
+                        {% endfor %}
+                    {% endif %}
+                {% endwith %}
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
     <main class="container py-4 flex-grow-1">
         {% with messages = get_flashed_messages(with_categories=true) %}
             {% if messages %}
@@ -63,9 +97,9 @@
                 {% endfor %}
             {% endif %}
         {% endwith %}
-
-        {% block content %}{% endblock %}
+        {{ self.content() }}
     </main>
+    {% endif %}
 
     <footer class="tv-footer py-3">
         <div class="container d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2">
@@ -75,5 +109,6 @@
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
 </body>
 </html>

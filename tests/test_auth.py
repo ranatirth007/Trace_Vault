@@ -75,9 +75,10 @@ def test_login_generic_error_and_cookie_flags(app, client):
     assert resp_ok.status_code == 302
     assert "/dashboard" in resp_ok.headers["Location"]
 
-    set_cookie = resp_ok.headers.get("Set-Cookie", "")
-    assert "HttpOnly" in set_cookie
-    assert "SameSite=Lax" in set_cookie
+    cookies = resp_ok.headers.getlist("Set-Cookie")
+    session_cookie = next((c for c in cookies if c.startswith("session=")), "")
+    assert "HttpOnly" in session_cookie
+    assert "SameSite=Lax" in session_cookie
 
 
 def test_deactivated_user_cannot_login(app, client):

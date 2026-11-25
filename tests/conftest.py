@@ -35,7 +35,10 @@ def app():
 
     with application.app_context():
         db.create_all()
-        yield application
+
+    yield application
+
+    with application.app_context():
         db.session.remove()
         db.drop_all()
 
