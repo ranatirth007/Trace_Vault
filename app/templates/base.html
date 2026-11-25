@@ -63,6 +63,18 @@
                         <i class="bi bi-folder2-open me-2"></i>
                         {% if current_user.role == 'investigator' %}My Investigations{% elif current_user.role == 'reviewer' %}Assigned Cases{% else %}Investigations{% endif %}
                     </a>
+                    <a class="nav-link {% if request.endpoint in ['evidence.list_evidence', 'evidence.create_evidence', 'evidence.detail', 'evidence.edit_evidence'] %}active{% endif %}"
+                       href="{{ url_for('evidence.list_evidence') }}">
+                        <i class="bi bi-fingerprint me-2"></i>
+                        {% if current_user.role == 'reviewer' %}Evidence Reviews{% else %}Evidence{% endif %}
+                    </a>
+                    {% if current_user.role in ['investigator', 'reviewer'] %}
+                    <a class="nav-link {% if request.endpoint == 'evidence.custody_history' %}active{% endif %}"
+                       href="{{ url_for('evidence.custody_history') }}">
+                        <i class="bi bi-clock-history me-2"></i>
+                        {% if current_user.role == 'reviewer' %}Custody History{% else %}Chain of Custody{% endif %}
+                    </a>
+                    {% endif %}
                     {% if current_user.role == 'administrator' %}
                     <a class="nav-link {% if request.endpoint and request.endpoint.startswith('admin.users') or request.endpoint in ['admin.create_user', 'admin.edit_user'] %}active{% endif %}"
                        href="{{ url_for('admin.users') }}">

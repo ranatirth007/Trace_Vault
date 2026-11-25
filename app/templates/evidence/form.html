@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+
+{% block title %}{{ 'Edit Evidence' if is_edit else 'Register Evidence' }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="tv-panel p-4">
+            <h1 class="h4 fw-bold mb-3">{{ 'Edit Evidence #' + evidence.id|string if is_edit else 'Register Digital Evidence' }}</h1>
+
+            <form method="POST" enctype="multipart/form-data" novalidate>
+                {{ form.hidden_tag() }}
+
+                <div class="mb-3">
+                    {{ form.investigation_id.label(class="form-label fw-semibold") }}
+                    {{ form.investigation_id(class="form-select") }}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-7 mb-3">
+                        {{ form.evidence_name.label(class="form-label fw-semibold") }}
+                        {{ form.evidence_name(class="form-control" + (" is-invalid" if form.evidence_name.errors else "")) }}
+                        {% for err in form.evidence_name.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                    </div>
+                    <div class="col-md-5 mb-3">
+                        {{ form.evidence_type.label(class="form-label fw-semibold") }}
+                        {{ form.evidence_type(class="form-select") }}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    {{ form.description.label(class="form-label fw-semibold") }}
+                    {{ form.description(class="form-control" + (" is-invalid" if form.description.errors else ""), rows=4) }}
+                    {% for err in form.description.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
+                </div>
+
+                <div class="mb-3">
+                    {{ form.sha256_hash.label(class="form-label fw-semibold") }}
+                    {{ form.sha256_hash(class="form-control mono-hash" + (" is-invalid" if form.sha256_hash.errors else ""), placeholder="64-character hexadecimal SHA-256 digest") }}
+                    <div class="form-text">Leave blank if uploading an evidence file below (the server will compute SHA-256 automatically).</div>
+                    {% for err in form.sha256_hash.errors %}
+                        <div class="invalid-feedback">{{ err }}</div>
+                    {% endfor %}
+                </div>
+
+                {% if not is_edit %}
+                <div class="mb-3">
+                    {{ form.evidence_file.label(class="form-label fw-semibold") }}
+                    {{ form.evidence_file(class="form-control") }}
+                    <div class="form-text">Optional. Max 10 MB. Allowed: txt, log, csv, json, xml, pdf, png, jpg, jpeg, pcap, zip.</div>
+                </div>
+                {% endif %}
+
+                <div class="d-flex gap-2 mt-3">
+                    {{ form.submit(class="btn btn-primary") }}
+                    <a href="{{ url_for('evidence.list_evidence') }}" class="btn btn-outline-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

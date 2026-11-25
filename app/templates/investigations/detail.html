@@ -46,6 +46,11 @@
 <div class="tv-panel p-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
         <h2 class="h5 fw-semibold mb-0">Associated Evidence ({{ evidence_list|length }})</h2>
+        {% if can_modify %}
+        <a href="{{ url_for('evidence.create_evidence', investigation_id=investigation.id) }}" class="btn btn-sm btn-primary">
+            <i class="bi bi-plus-lg me-1"></i>Register Evidence
+        </a>
+        {% endif %}
     </div>
     {% if evidence_list %}
     <div class="table-responsive">
@@ -57,16 +62,22 @@
                     <th>Type</th>
                     <th>SHA-256 Hash</th>
                     <th>Verification</th>
+                    <th class="text-end">Action</th>
                 </tr>
             </thead>
             <tbody>
                 {% for ev in evidence_list %}
                 <tr>
                     <td>#{{ ev.id }}</td>
-                    <td class="fw-semibold">{{ ev.evidence_name }}</td>
+                    <td class="fw-semibold">
+                        <a href="{{ url_for('evidence.detail', ev_id=ev.id) }}" class="text-decoration-none">{{ ev.evidence_name }}</a>
+                    </td>
                     <td>{{ ev.evidence_type|replace('_', ' ')|title }}</td>
                     <td class="mono-hash">{{ ev.sha256_hash[:16] }}&hellip;</td>
-                    <td><span class="badge bg-secondary">{{ ev.verification_status|replace('_', ' ')|title }}</span></td>
+                    <td><span class="badge bg-{{ 'success' if ev.verification_status == 'verified' else ('danger' if ev.verification_status == 'mismatch' else ('warning text-dark' if ev.verification_status == 'verification_requested' else 'secondary')) }}">{{ ev.verification_status|replace('_', ' ')|title }}</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('evidence.detail', ev_id=ev.id) }}" class="btn btn-sm btn-outline-primary">Inspect</a>
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>

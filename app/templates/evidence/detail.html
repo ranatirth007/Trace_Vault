@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Evidence #{{ evidence.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+    <div>
+        <a href="{{ url_for('investigations.detail', inv_id=evidence.investigation_id) }}" class="text-decoration-none small">
+            &larr; Back to Investigation #{{ evidence.investigation_id }}
+        </a>
+        <h1 class="h3 fw-bold mt-1 mb-1">#{{ evidence.id }} &mdash; {{ evidence.evidence_name }}</h1>
+        <div class="d-flex flex-wrap gap-2">
+            <span class="badge bg-dark">{{ evidence.evidence_type|replace('_', ' ')|title }}</span>
+            <span class="badge bg-{{ 'success' if evidence.verification_status == 'verified' else ('danger' if evidence.verification_status == 'mismatch' else ('warning text-dark' if evidence.verification_status == 'verification_requested' else 'secondary')) }}">
+                Status: {{ evidence.verification_status|replace('_', ' ')|title }}
+            </span>
+        </div>
+    </div>
+
+    {% if can_modify %}
+    <div class="d-flex flex-wrap gap-2">
+        {% if evidence.verification_status != 'verified' %}
+        <a href="{{ url_for('evidence.edit_evidence', ev_id=evidence.id) }}" class="btn btn-outline-secondary">
+            <i class="bi bi-pencil me-1"></i>Edit Metadata
+        </a>
+        {% endif %}
+        {% if evidence.verification_status in ['pending', 'reviewed'] %}
+        <form method="POST" action="{{ url_for('evidence.request_verification', ev_id=evidence.id) }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-check2-circle me-1"></i>Request Verification
+            </button>
+        </form>
+        {% endif %}
+        {% if evidence.verification_status == 'pending' %}
+        <form method="POST" action="{{ url_for('evidence.delete_evidence', ev_id=evidence.id) }}"
+              data-confirm="Delete pending evidence '{{ evidence.evidence_name }}'?">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-outline-danger">
+                <i class="bi bi-trash me-1"></i>Delete
+            </button>
+        </form>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="tv-panel p-4 h-100">
+            <h2 class="h5 fw-semibold mb-3">Evidence Metadata &amp; Integrity</h2>
+            <p class="mb-3">{{ evidence.description }}</p>
+            <dl class="row small mb-0">
+                <dt class="col-sm-4 text-muted">Recorded SHA-256</dt>
+                <dd class="col-sm-8 mono-hash">{{ evidence.sha256_hash }}</dd>
+
+                <dt class="col-sm-4 text-muted">Original File Bytes</dt>
+                <dd class="col-sm-8">
+                    {% if file_available %}
+                        <span class="badge bg-success">Stored in isolated vault ({{ evidence.original_filename }})</span>
+                    {% else %}
+                        <span class="badge bg-secondary">Metadata only (no file bytes stored)</span>
+                    {% endif %}
+                </dd>
+
+                <dt class="col-sm-4 text-muted">Collected By</dt>
+                <dd class="col-sm-8">{{ evidence.collector.name }} ({{ evidence.collector.email }})</dd>
+
+                <dt class="col-sm-4 text-muted">Registered</dt>
+                <dd class="col-sm-8">{{ evidence.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="tv-panel p-4 h-100">
+            <h2 class="h5 fw-semibold mb-3">Reviewer Verification</h2>
+            {% if can_review and review_form %}
+            <form method="POST" action="{{ url_for('evidence.review_evidence', ev_id=evidence.id) }}" novalidate>
+                {{ review_form.hidden_tag() }}
+                <div class="mb-3">
+                    {{ review_form.decision.label(class="form-label fw-semibold") }}
+                    {{ review_form.decision(class="form-select") }}
+                </div>
+                <div class="mb-3">
+                    {{ review_form.notes.label(class="form-label fw-semibold") }}
+                    {{ review_form.notes(class="form-control", rows=3, placeholder="Enter verification observations...") }}
+                </div>
+                <div class="alert alert-light border small py-2 mb-3">
+                    {% if file_available %}
+                        Submitting this review will recalculate the stored file's SHA-256 hash and compare it with the recorded digest.
+                    {% else %}
+                        Original file bytes are unavailable; hash comparison cannot be performed automatically.
+                    {% endif %}
+                </div>
+                {{ review_form.submit(class="btn btn-primary w-100") }}
+            </form>
+            {% else %}
+            <p class="text-muted small mb-0">
+                Formal verification can only be submitted by the Reviewer assigned to Investigation #{{ evidence.investigation_id }}.
+            </p>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<div class="tv-panel p-4 mb-4">
+    <h2 class="h5 fw-semibold mb-3">Verification Reviews ({{ reviews|length }})</h2>
+    {% if reviews %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Reviewer</th>
+                    <th>Decision</th>
+                    <th>Integrity Check</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in reviews %}
+                <tr>
+                    <td class="small text-muted">{{ r.reviewed_at.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td>{{ r.reviewer.name }}</td>
+                    <td><span class="badge bg-{{ 'success' if r.decision == 'verified' else 'secondary' }}">{{ r.decision|replace('_', ' ')|title }}</span></td>
+                    <td>
+                        {% if r.hash_matched is true %}
+                            <span class="badge bg-success">SHA-256 Matched</span>
+                        {% elif r.hash_matched is false %}
+                            <span class="badge bg-danger">SHA-256 MISMATCH</span>
+                        {% else %}
+                            <span class="badge bg-light text-dark border">Not Available (Metadata Only)</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ r.notes }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No formal reviews recorded yet.</p>
+    {% endif %}
+</div>
+
+<div class="tv-panel p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <h2 class="h5 fw-semibold mb-0">Chain of Custody History (Chronological)</h2>
+        <span class="badge bg-light text-dark border">Application-level append-only</span>
+    </div>
+    {% if custody_records %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Action</th>
+                    <th>Performed By</th>
+                    <th>Status Transition</th>
+                    <th>Notes</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for c in custody_records %}
+                <tr>
+                    <td class="small text-muted">{{ c.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td class="fw-semibold">{{ c.action }}</td>
+                    <td>{{ c.actor.name }} ({{ c.actor.role|capitalize }})</td>
+                    <td class="small">
+                        {% if c.previous_status or c.new_status %}
+                            {{ c.previous_status or 'none' }} &rarr; {{ c.new_status or 'none' }}
+                        {% else %}
+                            &mdash;
+                        {% endif %}
+                    </td>
+                    <td>{{ c.notes or '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-muted mb-0">No chain-of-custody entries found.</p>
+    {% endif %}
+</div>
+{% endblock %}
