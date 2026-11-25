@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+<div class="tv-hero p-4 p-md-5 mb-4">
+    <div class="row align-items-center">
+        <div class="col-lg-9">
+            <span class="badge bg-primary mb-2">Milestone 4 Active</span>
+            <h1 class="display-6 fw-bold mb-3">TraceVault</h1>
+            <p class="lead mb-0 text-light opacity-75">
+                Secure Digital Evidence Chain-of-Custody Management System for cybersecurity investigations.
+                Tracks evidence metadata, SHA-256 integrity hashes, verification reviews, and append-only custody history.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-4">
+        <div class="tv-panel p-4 h-100">
+            <h2 class="h5 fw-semibold mb-2"><i class="bi bi-folder-check text-primary me-2"></i>Investigation Tracking</h2>
+            <p class="text-muted small mb-0">
+                Organise cybersecurity incidents by severity and status with strict role-based and object-level access control.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-4 h-100">
+            <h2 class="h5 fw-semibold mb-2"><i class="bi bi-fingerprint text-primary me-2"></i>SHA-256 Integrity</h2>
+            <p class="text-muted small mb-0">
+                Record cryptographic SHA-256 hashes at registration and verify file integrity during formal evidence reviews.
+            </p>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="tv-panel p-4 h-100">
+            <h2 class="h5 fw-semibold mb-2"><i class="bi bi-clock-history text-primary me-2"></i>Chain of Custody</h2>
+            <p class="text-muted small mb-0">
+                Maintain a chronological, application-level append-only handling log alongside system-wide security audit logs.
+            </p>
+        </div>
+    </div>
+</div>
+{% endblock %}
