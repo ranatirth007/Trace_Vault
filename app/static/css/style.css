@@ -1,11 +1,11 @@
 /* TraceVault Cybersecurity Theme Stylesheet */
 
 :root {
-    --tv-navy: #0b132b;
-    --tv-slate: #1c2541;
-    --tv-steel: #3a506b;
+    --tv-navy: #0a1128;
+    --tv-slate: #16203a;
+    --tv-steel: #334155;
     --tv-accent: #2563eb;
-    --tv-accent-hover: #1d4ed8;
+    --tv-accent-soft: rgba(37, 99, 235, 0.12);
     --tv-bg: #f1f5f9;
     --tv-surface: #ffffff;
     --tv-border: #e2e8f0;
@@ -23,8 +23,9 @@ body {
 }
 
 .tv-navbar {
-    background-color: var(--tv-navy);
+    background: linear-gradient(90deg, var(--tv-navy) 0%, #111c3a 100%);
     border-bottom: 2px solid var(--tv-accent);
+    box-shadow: 0 2px 10px rgba(10, 17, 40, 0.25);
 }
 
 .tv-brand {
@@ -38,30 +39,76 @@ body {
 }
 
 .tv-sidebar {
-    background-color: var(--tv-slate);
+    background: linear-gradient(180deg, var(--tv-slate) 0%, var(--tv-navy) 100%);
     min-height: calc(100vh - 56px);
     color: #e2e8f0;
+    border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
 .tv-sidebar .nav-link {
     color: #cbd5e1;
-    border-radius: 0.375rem;
-    padding: 0.55rem 0.85rem;
-    margin-bottom: 0.25rem;
+    border-radius: 0.45rem;
+    padding: 0.6rem 0.9rem;
+    margin-bottom: 0.3rem;
     font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
 }
 
-.tv-sidebar .nav-link:hover,
+.tv-sidebar .nav-link:hover {
+    background-color: rgba(37, 99, 235, 0.25);
+    color: #ffffff;
+    transform: translateX(2px);
+}
+
 .tv-sidebar .nav-link.active {
     background-color: var(--tv-accent);
     color: #ffffff;
+    box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35);
 }
 
 .tv-panel {
     background-color: var(--tv-surface);
     border: 1px solid var(--tv-border);
-    border-radius: 0.5rem;
-    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+    border-radius: 0.6rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+}
+
+.tv-stat-card {
+    background-color: var(--tv-surface);
+    border: 1px solid var(--tv-border);
+    border-left: 4px solid var(--tv-accent);
+    border-radius: 0.6rem;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.tv-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.08);
+}
+
+.tv-stat-card.stat-success {
+    border-left-color: #16a34a;
+}
+
+.tv-stat-card.stat-warning {
+    border-left-color: #d97706;
+}
+
+.tv-stat-card.stat-info {
+    border-left-color: #0284c7;
+}
+
+.tv-stat-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.55rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.25rem;
+    background-color: var(--tv-accent-soft);
+    color: var(--tv-accent);
 }
 
 .tv-hero {
@@ -69,6 +116,7 @@ body {
     color: #f8fafc;
     border-radius: 0.75rem;
     border-left: 4px solid var(--tv-accent);
+    box-shadow: 0 8px 24px rgba(10, 17, 40, 0.18);
 }
 
 .tv-footer {
@@ -82,4 +130,41 @@ body {
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.85rem;
     word-break: break-all;
+}
+
+/* Chronological Chain-of-Custody Timeline */
+.coc-timeline {
+    position: relative;
+    padding-left: 1.75rem;
+    border-left: 2px solid #cbd5e1;
+    margin-left: 0.5rem;
+}
+
+.coc-item {
+    position: relative;
+    padding-bottom: 1.25rem;
+}
+
+.coc-item:last-child {
+    padding-bottom: 0;
+}
+
+.coc-dot {
+    position: absolute;
+    left: -2.22rem;
+    top: 0.25rem;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background-color: var(--tv-accent);
+    border: 2px solid #ffffff;
+    box-shadow: 0 0 0 2px #cbd5e1;
+}
+
+.coc-dot.dot-verified {
+    background-color: #16a34a;
+}
+
+.coc-dot.dot-mismatch {
+    background-color: #dc2626;
 }

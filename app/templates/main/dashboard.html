@@ -29,27 +29,39 @@
 {% if current_user.role == 'administrator' %}
 <div class="row g-3 mb-4">
     <div class="col-sm-6 col-xl-3">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Total Users</div>
-            <div class="h3 fw-bold mb-0">{{ stats.total_users }}</div>
+        <div class="tv-stat-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Total Users</div>
+                <div class="h3 fw-bold mb-0">{{ stats.total_users }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-people"></i></div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Total Investigations</div>
-            <div class="h3 fw-bold mb-0">{{ stats.total_investigations }}</div>
+        <div class="tv-stat-card stat-info p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Total Investigations</div>
+                <div class="h3 fw-bold mb-0">{{ stats.total_investigations }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-folder2-open"></i></div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Total Evidence Records</div>
-            <div class="h3 fw-bold mb-0">{{ stats.total_evidence }}</div>
+        <div class="tv-stat-card stat-success p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Total Evidence Records</div>
+                <div class="h3 fw-bold mb-0">{{ stats.total_evidence }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-fingerprint"></i></div>
         </div>
     </div>
     <div class="col-sm-6 col-xl-3">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Pending Reviews</div>
-            <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+        <div class="tv-stat-card stat-warning p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Pending Reviews</div>
+                <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-hourglass-split"></i></div>
         </div>
     </div>
 </div>
@@ -85,21 +97,30 @@
 {% elif current_user.role == 'investigator' %}
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">My Investigations</div>
-            <div class="h3 fw-bold mb-0">{{ stats.my_investigations }}</div>
+        <div class="tv-stat-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">My Investigations</div>
+                <div class="h3 fw-bold mb-0">{{ stats.my_investigations }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-folder2-open"></i></div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Evidence Registered</div>
-            <div class="h3 fw-bold mb-0">{{ stats.evidence_registered }}</div>
+        <div class="tv-stat-card stat-success p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Evidence Registered</div>
+                <div class="h3 fw-bold mb-0">{{ stats.evidence_registered }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-fingerprint"></i></div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Pending Verification</div>
-            <div class="h3 fw-bold mb-0">{{ stats.pending_verification }}</div>
+        <div class="tv-stat-card stat-warning p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Pending Verification</div>
+                <div class="h3 fw-bold mb-0">{{ stats.pending_verification }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-shield-check"></i></div>
         </div>
     </div>
 </div>
@@ -135,21 +156,30 @@
 {% elif current_user.role == 'reviewer' %}
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Assigned Investigations</div>
-            <div class="h3 fw-bold mb-0">{{ stats.assigned_investigations }}</div>
+        <div class="tv-stat-card p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Assigned Investigations</div>
+                <div class="h3 fw-bold mb-0">{{ stats.assigned_investigations }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-briefcase"></i></div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Pending Evidence Reviews</div>
-            <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+        <div class="tv-stat-card stat-warning p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Pending Evidence Reviews</div>
+                <div class="h3 fw-bold mb-0">{{ stats.pending_reviews }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-hourglass-split"></i></div>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="tv-panel p-3">
-            <div class="text-muted small">Completed Reviews</div>
-            <div class="h3 fw-bold mb-0">{{ stats.completed_reviews }}</div>
+        <div class="tv-stat-card stat-success p-3 d-flex align-items-center justify-content-between">
+            <div>
+                <div class="text-muted small">Completed Reviews</div>
+                <div class="h3 fw-bold mb-0">{{ stats.completed_reviews }}</div>
+            </div>
+            <div class="tv-stat-icon"><i class="bi bi-check2-all"></i></div>
         </div>
     </div>
 </div>

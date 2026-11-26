@@ -9,4 +9,19 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    document.querySelectorAll("button[data-copy]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var value = btn.getAttribute("data-copy") || "";
+            if (navigator.clipboard && value) {
+                navigator.clipboard.writeText(value).then(function () {
+                    var original = btn.innerHTML;
+                    btn.innerHTML = '<i class="bi bi-check2 me-1"></i>Copied';
+                    setTimeout(function () {
+                        btn.innerHTML = original;
+                    }, 1500);
+                });
+            }
+        });
+    });
 });

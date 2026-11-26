@@ -52,7 +52,12 @@
             <p class="mb-3">{{ evidence.description }}</p>
             <dl class="row small mb-0">
                 <dt class="col-sm-4 text-muted">Recorded SHA-256</dt>
-                <dd class="col-sm-8 mono-hash">{{ evidence.sha256_hash }}</dd>
+                <dd class="col-sm-8">
+                    <div class="mono-hash">{{ evidence.sha256_hash }}</div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary mt-1" data-copy="{{ evidence.sha256_hash }}">
+                        <i class="bi bi-clipboard me-1"></i>Copy SHA-256
+                    </button>
+                </dd>
 
                 <dt class="col-sm-4 text-muted">Original File Bytes</dt>
                 <dd class="col-sm-8">
@@ -150,35 +155,25 @@
         <span class="badge bg-light text-dark border">Application-level append-only</span>
     </div>
     {% if custody_records %}
-    <div class="table-responsive">
-        <table class="table table-sm align-middle mb-0">
-            <thead class="table-light">
-                <tr>
-                    <th>Timestamp (UTC)</th>
-                    <th>Action</th>
-                    <th>Performed By</th>
-                    <th>Status Transition</th>
-                    <th>Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                {% for c in custody_records %}
-                <tr>
-                    <td class="small text-muted">{{ c.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
-                    <td class="fw-semibold">{{ c.action }}</td>
-                    <td>{{ c.actor.name }} ({{ c.actor.role|capitalize }})</td>
-                    <td class="small">
-                        {% if c.previous_status or c.new_status %}
-                            {{ c.previous_status or 'none' }} &rarr; {{ c.new_status or 'none' }}
-                        {% else %}
-                            &mdash;
-                        {% endif %}
-                    </td>
-                    <td>{{ c.notes or '—' }}</td>
-                </tr>
-                {% endfor %}
-            </tbody>
-        </table>
+    <div class="coc-timeline">
+        {% for c in custody_records %}
+        <div class="coc-item">
+            <span class="coc-dot {% if c.new_status == 'verified' %}dot-verified{% elif c.new_status == 'mismatch' %}dot-mismatch{% endif %}"></span>
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span class="fw-semibold">{{ c.action }}</span>
+                <span class="small text-muted">{{ c.timestamp.strftime('%Y-%m-%d %H:%M:%S UTC') }}</span>
+            </div>
+            <div class="small text-muted mt-1">
+                By <strong>{{ c.actor.name }}</strong> ({{ c.actor.role|capitalize }})
+                {% if c.previous_status or c.new_status %}
+                    &bull; Status: <code>{{ c.previous_status or 'none' }}</code> &rarr; <code>{{ c.new_status or 'none' }}</code>
+                {% endif %}
+            </div>
+            {% if c.notes %}
+            <div class="small mt-1 bg-light border rounded px-2 py-1">{{ c.notes }}</div>
+            {% endif %}
+        </div>
+        {% endfor %}
     </div>
     {% else %}
     <p class="text-muted mb-0">No chain-of-custody entries found.</p>
