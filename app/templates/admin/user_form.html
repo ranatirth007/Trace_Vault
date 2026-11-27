@@ -38,11 +38,16 @@
                 {% if not is_edit %}
                 <div class="mb-3">
                     {{ form.password.label(class="form-label fw-semibold") }}
-                    {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+                    <div class="input-group">
+                        {{ form.password(class="form-control" + (" is-invalid" if form.password.errors else "")) }}
+                        <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Show password" aria-pressed="false">
+                            <i class="bi bi-eye"></i>
+                        </button>
+                        {% for err in form.password.errors %}
+                            <div class="invalid-feedback">{{ err }}</div>
+                        {% endfor %}
+                    </div>
                     <div class="form-text">Minimum 8 characters with uppercase, lowercase, digit, and symbol.</div>
-                    {% for err in form.password.errors %}
-                        <div class="invalid-feedback">{{ err }}</div>
-                    {% endfor %}
                 </div>
                 {% endif %}
 

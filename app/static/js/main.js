@@ -24,4 +24,22 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    document.querySelectorAll("button[data-toggle-password]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            var targetId = btn.getAttribute("data-toggle-password");
+            var input = document.getElementById(targetId);
+            if (!input) {
+                return;
+            }
+            var isHidden = input.type === "password";
+            input.type = isHidden ? "text" : "password";
+            btn.setAttribute("aria-pressed", isHidden ? "true" : "false");
+            btn.setAttribute("aria-label", isHidden ? "Hide password" : "Show password");
+            var icon = btn.querySelector("i");
+            if (icon) {
+                icon.className = isHidden ? "bi bi-eye-slash" : "bi bi-eye";
+            }
+        });
+    });
 });
