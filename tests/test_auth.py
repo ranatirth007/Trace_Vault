@@ -178,3 +178,77 @@ def test_open_redirect_prevented_on_login(app, client):
     )
     assert resp.status_code == 302
     assert resp.headers["Location"].endswith("/dashboard")
+
+
+def test_change_password_validation_and_audit(app, client):
+    """Authenticated users can change password with valid current password; failures are audited."""
+    # Unauthenticated access redirected
+    unauth = client.get("/auth/change-password", follow_redirects=False)
+    assert unauth.status_code == 302
+    assert "/auth/login" in unauth.headers["Location"]
+
+    with app.app_context():
+        user = User(name="Eve", email="eve@example.com", role="investigator", is_active=True)
+        user.set_password(STRONG_PASSWORD)
+        db.session.add(user)
+        db.session.commit()
+        user_id = user.id
+
+    page = client.get("/auth/login")
+    client.post(
+        "/auth/login",
+        data={
+            "csrf_token": extract_csrf_token(page.data),
+            "email": "eve@example.com",
+            "password": STRONG_PASSWORD,
+        },
+    )
+
+    cp_page = client.get("/auth/change-password")
+    assert cp_page.status_code == 200
+    token = extract_csrf_token(cp_page.data)
+
+    # Wrong current password -> 400 and audit logged
+    bad_resp = client.post(
+        "/auth/change-password",
+        data={
+            "csrf_token": token,
+            "current_password": "WrongPassword!99",
+            "new_password": "NewVaultUser!2026",
+            "confirm_new_password": "NewVaultUser!2026",
+        },
+    )
+    assert bad_resp.status_code == 400
+    assert b"Current password is incorrect." in bad_resp.data
+
+    # Reusing same password -> 400
+    same_resp = client.post(
+        "/auth/change-password",
+        data={
+            "csrf_token": extract_csrf_token(bad_resp.data),
+            "current_password": STRONG_PASSWORD,
+            "new_password": STRONG_PASSWORD,
+            "confirm_new_password": STRONG_PASSWORD,
+        },
+    )
+    assert same_resp.status_code == 400
+
+    # Valid password change -> 302 and new password works
+    ok_resp = client.post(
+        "/auth/change-password",
+        data={
+            "csrf_token": extract_csrf_token(same_resp.data),
+            "current_password": STRONG_PASSWORD,
+            "new_password": "NewVaultUser!2026",
+            "confirm_new_password": "NewVaultUser!2026",
+        },
+        follow_redirects=False,
+    )
+    assert ok_resp.status_code == 302
+
+    with app.app_context():
+        updated = db.session.get(User, user_id)
+        assert updated.check_password("NewVaultUser!2026")
+        assert not updated.check_password(STRONG_PASSWORD)
+        assert AuditLog.query.filter_by(action="password_change_failed", target_id=user_id).first() is not None
+        assert AuditLog.query.filter_by(action="password_changed", target_id=user_id).first() is not None

@@ -44,3 +44,24 @@ class RegisterForm(FlaskForm):
         ],
     )
     submit = SubmitField("Create Account")
+
+
+class ChangePasswordForm(FlaskForm):
+    """Form for authenticated users to change their password."""
+
+    current_password = PasswordField(
+        "Current Password",
+        validators=[DataRequired(), Length(min=1, max=128)],
+    )
+    new_password = PasswordField(
+        "New Password",
+        validators=[DataRequired(), Length(min=10, max=128), validate_password_complexity],
+    )
+    confirm_new_password = PasswordField(
+        "Confirm New Password",
+        validators=[
+            DataRequired(),
+            EqualTo("new_password", message="New passwords must match."),
+        ],
+    )
+    submit = SubmitField("Update Password")

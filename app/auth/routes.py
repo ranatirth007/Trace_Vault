@@ -5,7 +5,7 @@ from flask import current_app, flash, redirect, render_template, request, sessio
 from flask_login import current_user, login_required, login_user, logout_user
 
 from app.auth import auth_bp
-from app.auth.forms import LoginForm, RegisterForm
+from app.auth.forms import ChangePasswordForm, LoginForm, RegisterForm
 from app.extensions import db
 from app.models import User, utcnow
 from app.security import is_safe_redirect_url, log_audit_event
@@ -156,3 +156,40 @@ def logout():
     session.clear()
     flash("You have been signed out.", "info")
     return redirect(url_for("auth.login"))
+
+
+@auth_bp.route("/change-password", methods=["GET", "POST"])
+@login_required
+def change_password():
+    """Allow an authenticated user to view profile details and update their password."""
+    form = ChangePasswordForm()
+    if form.validate_on_submit():
+        if not current_user.check_password(form.current_password.data):
+            log_audit_event(
+                action="password_change_failed",
+                actor=current_user,
+                target_type="user",
+                target_id=current_user.id,
+                details="Incorrect current password provided.",
+            )
+            flash("Current password is incorrect.", "danger")
+            return render_template("auth/change_password.html", form=form), 400
+
+        if form.current_password.data == form.new_password.data:
+            flash("New password must be different from your current password.", "warning")
+            return render_template("auth/change_password.html", form=form), 400
+
+        current_user.set_password(form.new_password.data)
+        db.session.commit()
+
+        log_audit_event(
+            action="password_changed",
+            actor=current_user,
+            target_type="user",
+            target_id=current_user.id,
+            details="User updated account password.",
+        )
+        flash("Your password has been updated successfully.", "success")
+        return redirect(url_for("main.dashboard"))
+
+    return render_template("auth/change_password.html", form=form)
