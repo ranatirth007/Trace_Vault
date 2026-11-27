@@ -16,7 +16,7 @@ class Config:
 
     SECRET_KEY = os.environ.get("SECRET_KEY") or "dev-only-fallback-key-change-in-prod"
     SQLALCHEMY_TRACK_MODIFICATIONS = False
-    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 15}}
+    SQLALCHEMY_ENGINE_OPTIONS = {"connect_args": {"timeout": 30}}
 
     # Session & Cookie Security
     SESSION_COOKIE_HTTPONLY = True

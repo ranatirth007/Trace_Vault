@@ -120,7 +120,6 @@ def login():
         # Successful login: reset lockout counters and start permanent timed session
         user.failed_login_attempts = 0
         user.locked_until = None
-        db.session.commit()
 
         login_user(user)
         session.permanent = True
@@ -131,7 +130,9 @@ def login():
             target_type="user",
             target_id=user.id,
             details="User signed in.",
+            commit=False,
         )
+        db.session.commit()
 
         next_page = request.args.get("next")
         if is_safe_redirect_url(next_page):
@@ -180,7 +181,6 @@ def change_password():
             return render_template("auth/change_password.html", form=form), 400
 
         current_user.set_password(form.new_password.data)
-        db.session.commit()
 
         log_audit_event(
             action="password_changed",
@@ -188,7 +188,9 @@ def change_password():
             target_type="user",
             target_id=current_user.id,
             details="User updated account password.",
+            commit=False,
         )
+        db.session.commit()
         flash("Your password has been updated successfully.", "success")
         return redirect(url_for("main.dashboard"))
 
