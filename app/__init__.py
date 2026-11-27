@@ -11,11 +11,10 @@ from app.extensions import csrf, db, login_manager
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
-    """Enforce SQLite foreign key constraints and concurrency-safe locking."""
+    """Enforce SQLite foreign key constraints and busy timeout."""
     cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
     cursor.execute("PRAGMA busy_timeout=5000")
-    cursor.execute("PRAGMA journal_mode=WAL")
+    cursor.execute("PRAGMA foreign_keys=ON")
     cursor.close()
 
 
