@@ -1,5 +1,6 @@
 # Virtual environment
 venv/
+venv312/
 .venv_sast/
 
 # Database file
