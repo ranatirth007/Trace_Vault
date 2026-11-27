@@ -104,7 +104,7 @@ tracevault/
 
 ## Security Controls Implemented
 
-- **Password Hashing:** `werkzeug.security.generate_password_hash` / `check_password_hash`; minimum 10-character complexity policy.
+- **Password Hashing:** `werkzeug.security.generate_password_hash` / `check_password_hash`; minimum 8-character complexity policy (uppercase, lowercase, digit, special character).
 - **RBAC & Object-Level Authorisation (IDOR Prevention):** Server-side `@role_required(...)` and ownership/assignment checks (`can_view_investigation`, `can_modify_investigation`, `can_review_evidence`, etc.) returning `403` and logging `access_denied`.
 - **SQL Injection Prevention:** Parameterised queries via SQLAlchemy ORM.
 - **XSS Prevention:** Jinja2 auto-escaping; no `|safe` filter on user input.

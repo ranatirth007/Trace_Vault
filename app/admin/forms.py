@@ -31,7 +31,7 @@ class AdminCreateUserForm(FlaskForm):
     )
     password = PasswordField(
         "Initial Password",
-        validators=[DataRequired(), Length(min=10, max=128), validate_password_complexity],
+        validators=[DataRequired(), Length(min=8, max=128), validate_password_complexity],
     )
     submit = SubmitField("Create User")
 

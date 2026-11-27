@@ -45,8 +45,8 @@ def log_audit_event(
 def validate_password_complexity(form, field) -> None:
     """WTForms validator enforcing strong password requirements."""
     password = field.data or ""
-    if len(password) < 10:
-        raise ValidationError("Password must be at least 10 characters long.")
+    if len(password) < 8:
+        raise ValidationError("Password must be at least 8 characters long.")
     if not re.search(r"[A-Z]", password):
         raise ValidationError("Password must include at least one uppercase letter.")
     if not re.search(r"[a-z]", password):

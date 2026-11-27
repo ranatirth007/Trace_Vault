@@ -233,14 +233,26 @@ def test_change_password_validation_and_audit(app, client):
     )
     assert same_resp.status_code == 400
 
-    # Valid password change -> 302 and new password works
-    ok_resp = client.post(
+    # Too short (7 chars) -> rejected
+    short_resp = client.post(
         "/auth/change-password",
         data={
             "csrf_token": extract_csrf_token(same_resp.data),
             "current_password": STRONG_PASSWORD,
-            "new_password": "NewVaultUser!2026",
-            "confirm_new_password": "NewVaultUser!2026",
+            "new_password": "Short!1",
+            "confirm_new_password": "Short!1",
+        },
+    )
+    assert b"8 characters" in short_resp.data
+
+    # Valid 8+ char password change -> 302 and new password works
+    ok_resp = client.post(
+        "/auth/change-password",
+        data={
+            "csrf_token": extract_csrf_token(short_resp.data),
+            "current_password": STRONG_PASSWORD,
+            "new_password": "Vault!26",
+            "confirm_new_password": "Vault!26",
         },
         follow_redirects=False,
     )
@@ -248,7 +260,7 @@ def test_change_password_validation_and_audit(app, client):
 
     with app.app_context():
         updated = db.session.get(User, user_id)
-        assert updated.check_password("NewVaultUser!2026")
+        assert updated.check_password("Vault!26")
         assert not updated.check_password(STRONG_PASSWORD)
         assert AuditLog.query.filter_by(action="password_change_failed", target_id=user_id).first() is not None
         assert AuditLog.query.filter_by(action="password_changed", target_id=user_id).first() is not None

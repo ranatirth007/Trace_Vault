@@ -34,7 +34,7 @@ class RegisterForm(FlaskForm):
     )
     password = PasswordField(
         "Password",
-        validators=[DataRequired(), Length(min=10, max=128), validate_password_complexity],
+        validators=[DataRequired(), Length(min=8, max=128), validate_password_complexity],
     )
     confirm_password = PasswordField(
         "Confirm Password",
@@ -55,7 +55,7 @@ class ChangePasswordForm(FlaskForm):
     )
     new_password = PasswordField(
         "New Password",
-        validators=[DataRequired(), Length(min=10, max=128), validate_password_complexity],
+        validators=[DataRequired(), Length(min=8, max=128), validate_password_complexity],
     )
     confirm_new_password = PasswordField(
         "Confirm New Password",
