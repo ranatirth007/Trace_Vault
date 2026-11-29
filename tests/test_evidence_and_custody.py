@@ -3,6 +3,7 @@
 import hashlib
 import io
 import os
+from sqlalchemy import text
 
 from app.extensions import db
 from app.models import AuditLog, ChainOfCustody, Evidence, EvidenceReview, Investigation, User
@@ -300,3 +301,74 @@ def test_metadata_only_verification_does_not_claim_hash_match_and_pending_delete
     with app.app_context():
         assert db.session.get(Evidence, ev2_id) is None
         assert AuditLog.query.filter_by(action="evidence_deleted", target_id=ev2_id).first() is not None
+
+
+def test_custody_hash_chain_valid_and_detects_direct_db_tampering(app):
+    """Custody entries form a linked SHA-256 chain and detect direct SQL modification."""
+    with app.app_context():
+        alice = _create_user("Alice", "alice@example.com", "investigator")
+        inv = Investigation(
+            title="Hash Chain Case",
+            description="Testing custody hash chain.",
+            severity="high",
+            status="open",
+            created_by=alice.id,
+        )
+        db.session.add(inv)
+        db.session.commit()
+        inv_id = inv.id
+
+    alice_c = app.test_client()
+    _login(alice_c, "alice@example.com")
+    page = alice_c.get(f"/evidence/create?investigation_id={inv_id}")
+    alice_c.post(
+        "/evidence/create",
+        data={
+            "csrf_token": extract_csrf_token(page.data),
+            "investigation_id": str(inv_id),
+            "evidence_name": "router.pcap",
+            "evidence_type": "network_capture",
+            "description": "Packet capture.",
+            "sha256_hash": "d" * 64,
+        },
+        content_type="multipart/form-data",
+    )
+
+    with app.app_context():
+        ev = Evidence.query.filter_by(evidence_name="router.pcap").first()
+        ev_id = ev.id
+
+    edit_page = alice_c.get(f"/evidence/{ev_id}/edit")
+    alice_c.post(
+        f"/evidence/{ev_id}/edit",
+        data={
+            "csrf_token": extract_csrf_token(edit_page.data),
+            "investigation_id": str(inv_id),
+            "evidence_name": "router_v2.pcap",
+            "evidence_type": "network_capture",
+            "description": "Updated capture metadata.",
+            "sha256_hash": "d" * 64,
+        },
+    )
+
+    with app.app_context():
+        rows = ChainOfCustody.query.filter_by(evidence_id=ev_id).order_by(ChainOfCustody.id.asc()).all()
+        assert len(rows) == 2
+        assert rows[0].previous_hash == ChainOfCustody.GENESIS_HASH
+        assert rows[1].previous_hash == rows[0].entry_hash
+        first_id = rows[0].id
+
+    ok_detail = alice_c.get(f"/evidence/{ev_id}")
+    assert b"Chain Integrity Verified (2 entries)" in ok_detail.data
+
+    # Simulate direct database tampering bypassing the application
+    with app.app_context():
+        db.session.execute(
+            text("UPDATE chain_of_custody SET notes = 'Silently altered' WHERE id = :id"),
+            {"id": first_id},
+        )
+        db.session.commit()
+
+    tampered_detail = alice_c.get(f"/evidence/{ev_id}")
+    assert b"Tampering Detected" in tampered_detail.data
+    assert b"Chain Integrity Verified" not in tampered_detail.data

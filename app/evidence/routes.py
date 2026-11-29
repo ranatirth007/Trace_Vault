@@ -10,7 +10,7 @@ from werkzeug.utils import secure_filename
 from app.evidence import evidence_bp
 from app.evidence.forms import EvidenceForm, EvidenceReviewForm
 from app.extensions import db
-from app.models import ChainOfCustody, Evidence, EvidenceReview, Investigation
+from app.models import ChainOfCustody, Evidence, EvidenceReview, Investigation, utcnow
 from app.security import (
     can_modify_evidence,
     can_review_evidence,
@@ -45,7 +45,28 @@ def _record_custody(
     new_status: str | None = None,
     notes: str | None = None,
 ) -> ChainOfCustody:
-    """Append an entry to CHAIN_OF_CUSTODY (application-layer append-only)."""
+    """Append a hash-chained entry to CHAIN_OF_CUSTODY."""
+    last_entry = (
+        ChainOfCustody.query.filter_by(evidence_id=evidence.id)
+        .order_by(ChainOfCustody.id.desc())
+        .first()
+    )
+    prev_hash = (
+        last_entry.entry_hash
+        if (last_entry and last_entry.entry_hash)
+        else ChainOfCustody.GENESIS_HASH
+    )
+    ts = utcnow().replace(microsecond=0)
+    entry_hash = ChainOfCustody.compute_entry_hash(
+        evidence_id=evidence.id,
+        performed_by=current_user.id,
+        action=action,
+        previous_status=previous_status,
+        new_status=new_status,
+        notes=notes,
+        timestamp=ts,
+        previous_hash=prev_hash,
+    )
     entry = ChainOfCustody(
         evidence_id=evidence.id,
         performed_by=current_user.id,
@@ -53,9 +74,50 @@ def _record_custody(
         previous_status=previous_status,
         new_status=new_status,
         notes=notes,
+        timestamp=ts,
+        previous_hash=prev_hash,
+        entry_hash=entry_hash,
     )
     db.session.add(entry)
     return entry
+
+
+def verify_custody_chain(custody_records: list[ChainOfCustody]) -> dict:
+    """Verify cryptographic hash links across all custody entries for an evidence item."""
+    expected_prev = ChainOfCustody.GENESIS_HASH
+    ordered = sorted(custody_records, key=lambda r: r.id)
+    for rec in ordered:
+        if rec.previous_hash != expected_prev:
+            return {
+                "valid": False,
+                "checked_count": len(ordered),
+                "broken_entry_id": rec.id,
+                "reason": f"Previous-hash link mismatch at entry #{rec.id}.",
+            }
+        recalculated = ChainOfCustody.compute_entry_hash(
+            evidence_id=rec.evidence_id,
+            performed_by=rec.performed_by,
+            action=rec.action,
+            previous_status=rec.previous_status,
+            new_status=rec.new_status,
+            notes=rec.notes,
+            timestamp=rec.timestamp,
+            previous_hash=rec.previous_hash or "",
+        )
+        if rec.entry_hash != recalculated:
+            return {
+                "valid": False,
+                "checked_count": len(ordered),
+                "broken_entry_id": rec.id,
+                "reason": f"Entry digest mismatch at entry #{rec.id} (possible direct tampering).",
+            }
+        expected_prev = rec.entry_hash
+    return {
+        "valid": True,
+        "checked_count": len(ordered),
+        "broken_entry_id": None,
+        "reason": "All custody entries match their SHA-256 chain links.",
+    }
 
 
 @evidence_bp.route("/")
@@ -234,6 +296,7 @@ def detail(ev_id: int):
         and os.path.isfile(os.path.join(current_app.config["UPLOAD_FOLDER"], ev.stored_filename))
     )
     custody_records = ev.custody_records.all()
+    chain_status = verify_custody_chain(custody_records)
     reviews = ev.reviews.all()
     review_form = EvidenceReviewForm() if can_review_evidence(current_user, ev) else None
 
@@ -242,6 +305,7 @@ def detail(ev_id: int):
         evidence=ev,
         file_available=file_available,
         custody_records=custody_records,
+        chain_status=chain_status,
         reviews=reviews,
         review_form=review_form,
         can_modify=can_modify_evidence(current_user, ev),

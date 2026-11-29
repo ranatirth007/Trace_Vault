@@ -10,6 +10,8 @@ Defines the six core entities:
 """
 
 from datetime import datetime, timezone
+import hashlib
+import json
 from flask_login import UserMixin
 from werkzeug.security import check_password_hash, generate_password_hash
 
@@ -243,9 +245,11 @@ class Evidence(db.Model):
 
 
 class ChainOfCustody(db.Model):
-    """Append-only (at the application layer) evidence handling history."""
+    """Hash-chained, application-layer append-only evidence handling history."""
 
     __tablename__ = "chain_of_custody"
+
+    GENESIS_HASH = "0" * 64
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     evidence_id = db.Column(
@@ -265,6 +269,8 @@ class ChainOfCustody(db.Model):
     new_status = db.Column(db.String(32), nullable=True)
     notes = db.Column(db.Text, nullable=True)
     timestamp = db.Column(db.DateTime, nullable=False, default=utcnow, index=True)
+    previous_hash = db.Column(db.String(64), nullable=True)
+    entry_hash = db.Column(db.String(64), nullable=True)
 
     evidence = db.relationship("Evidence", back_populates="custody_records")
     actor = db.relationship(
@@ -272,6 +278,34 @@ class ChainOfCustody(db.Model):
         foreign_keys=[performed_by],
         back_populates="custody_actions",
     )
+
+    @staticmethod
+    def compute_entry_hash(
+        evidence_id: int,
+        performed_by: int,
+        action: str,
+        previous_status: str | None,
+        new_status: str | None,
+        notes: str | None,
+        timestamp: datetime,
+        previous_hash: str,
+    ) -> str:
+        """Compute deterministic SHA-256 digest linking this custody entry to the previous one."""
+        payload = json.dumps(
+            {
+                "evidence_id": evidence_id,
+                "performed_by": performed_by,
+                "action": action,
+                "previous_status": previous_status,
+                "new_status": new_status,
+                "notes": notes,
+                "timestamp": timestamp.replace(microsecond=0).isoformat(),
+                "previous_hash": previous_hash,
+            },
+            sort_keys=True,
+            separators=(",", ":"),
+        )
+        return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
     def __repr__(self) -> str:
         return f"<ChainOfCustody {self.id}: Evidence {self.evidence_id} - {self.action}>"

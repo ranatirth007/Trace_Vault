@@ -58,9 +58,10 @@ def create_app(config_name: str | None = None) -> Flask:
     # Register CLI commands
     _register_cli(app)
 
-    # Create database tables
+    # Create database tables and apply safe column upgrades if needed
     with app.app_context():
         db.create_all()
+        _ensure_custody_hash_columns()
 
     # Security headers on every response
     @app.after_request
@@ -125,3 +126,62 @@ def _register_cli(app: Flask) -> None:
         db.session.add(admin_user)
         db.session.commit()
         click.echo(f"Administrator '{admin_user.email}' created successfully.")
+
+
+def _ensure_custody_hash_columns() -> None:
+    """Safely add hash-chaining columns to existing SQLite databases and backfill legacy rows."""
+    from sqlalchemy import text
+    from app.models import ChainOfCustody
+
+    cols = {
+        row[1]
+        for row in db.session.execute(text("PRAGMA table_info(chain_of_custody)")).fetchall()
+    }
+    added = False
+    if "previous_hash" not in cols:
+        db.session.execute(text("ALTER TABLE chain_of_custody ADD COLUMN previous_hash VARCHAR(64)"))
+        added = True
+    if "entry_hash" not in cols:
+        db.session.execute(text("ALTER TABLE chain_of_custody ADD COLUMN entry_hash VARCHAR(64)"))
+        added = True
+    if added:
+        db.session.commit()
+
+    # Backfill any pre-existing rows that have no entry_hash yet
+    unhashed = (
+        ChainOfCustody.query.filter(ChainOfCustody.entry_hash.is_(None))
+        .order_by(ChainOfCustody.evidence_id.asc(), ChainOfCustody.id.asc())
+        .all()
+    )
+    if unhashed:
+        last_by_ev: dict[int, str] = {}
+        for entry in unhashed:
+            if entry.evidence_id not in last_by_ev:
+                prev_row = (
+                    ChainOfCustody.query.filter(
+                        ChainOfCustody.evidence_id == entry.evidence_id,
+                        ChainOfCustody.id < entry.id,
+                        ChainOfCustody.entry_hash.isnot(None),
+                    )
+                    .order_by(ChainOfCustody.id.desc())
+                    .first()
+                )
+                last_by_ev[entry.evidence_id] = (
+                    prev_row.entry_hash if prev_row else ChainOfCustody.GENESIS_HASH
+                )
+            prev_hash = last_by_ev[entry.evidence_id]
+            ts = entry.timestamp.replace(microsecond=0)
+            entry.timestamp = ts
+            entry.previous_hash = prev_hash
+            entry.entry_hash = ChainOfCustody.compute_entry_hash(
+                evidence_id=entry.evidence_id,
+                performed_by=entry.performed_by,
+                action=entry.action,
+                previous_status=entry.previous_status,
+                new_status=entry.new_status,
+                notes=entry.notes,
+                timestamp=ts,
+                previous_hash=prev_hash,
+            )
+            last_by_ev[entry.evidence_id] = entry.entry_hash
+        db.session.commit()
