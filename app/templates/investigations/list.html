@@ -44,8 +44,11 @@
                 <option value="critical" {% if severity_filter == 'critical' %}selected{% endif %}>Critical</option>
             </select>
         </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+            {% if q or status_filter or severity_filter %}
+            <a href="{{ url_for('investigations.list_investigations') }}" class="btn btn-outline-secondary">Clear</a>
+            {% endif %}
         </div>
     </form>
 </div>
@@ -60,6 +63,7 @@
                     <th>Title</th>
                     <th>Severity</th>
                     <th>Status</th>
+                    <th>Evidence</th>
                     <th>Lead Investigator</th>
                     <th>Assigned Reviewer</th>
                     <th>Updated</th>
@@ -85,6 +89,7 @@
                             {{ inv.status|replace('_', ' ')|title }}
                         </span>
                     </td>
+                    <td><span class="badge bg-light text-dark border">{{ inv.evidence_items.count() }}</span></td>
                     <td>{{ inv.creator.name }}</td>
                     <td>{{ inv.assigned_reviewer.name if inv.assigned_reviewer else 'Unassigned' }}</td>
                     <td class="small text-muted">{{ inv.updated_at.strftime('%Y-%m-%d %H:%M') }}</td>

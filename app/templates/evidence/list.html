@@ -46,8 +46,11 @@
                 <option value="mismatch" {% if status_filter == 'mismatch' %}selected{% endif %}>Mismatch</option>
             </select>
         </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+            {% if q or type_filter or status_filter %}
+            <a href="{{ url_for('evidence.list_evidence') }}" class="btn btn-outline-secondary">Clear</a>
+            {% endif %}
         </div>
     </form>
 </div>

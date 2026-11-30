@@ -97,3 +97,21 @@ def test_audit_logs_admin_only_and_cache_control_header(app):
     logs_resp = admin_c.get("/admin/audit-logs?action=login_success")
     assert logs_resp.status_code == 200
     assert b"login_success" in logs_resp.data
+
+
+def test_admin_audit_log_csv_export_and_rbac(app):
+    """Only administrators can export audit logs as CSV; non-admins get 403."""
+    with app.app_context():
+        _create_user("Admin", "admin@example.com", "administrator")
+        _create_user("Inv", "inv@example.com", "investigator")
+
+    inv_c = app.test_client()
+    _login(inv_c, "inv@example.com")
+    assert inv_c.get("/admin/audit-logs/export.csv").status_code == 403
+
+    admin_c = app.test_client()
+    _login(admin_c, "admin@example.com")
+    csv_resp = admin_c.get("/admin/audit-logs/export.csv?action=login_success")
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.content_type
+    assert b"login_success" in csv_resp.data

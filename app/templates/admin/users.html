@@ -36,8 +36,11 @@
                 <option value="inactive" {% if status_filter == 'inactive' %}selected{% endif %}>Inactive</option>
             </select>
         </div>
-        <div class="col-md-2 d-grid">
-            <button type="submit" class="btn btn-outline-primary">Filter</button>
+        <div class="col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-outline-primary flex-grow-1">Filter</button>
+            {% if q or role_filter or status_filter %}
+            <a href="{{ url_for('admin.users') }}" class="btn btn-outline-secondary">Clear</a>
+            {% endif %}
         </div>
     </form>
 </div>

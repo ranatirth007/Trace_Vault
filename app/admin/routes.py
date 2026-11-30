@@ -1,6 +1,8 @@
 """Administrator routes: user management and application settings."""
 
-from flask import current_app, flash, redirect, render_template, request, url_for
+import csv
+import io
+from flask import Response, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user
 
 from app.admin import admin_bp
@@ -202,4 +204,61 @@ def audit_logs():
         q=q,
         action_filter=action_filter,
         distinct_actions=distinct_actions,
+    )
+
+
+def _csv_safe(value) -> str:
+    """Neutralise spreadsheet formula injection in exported CSV cells."""
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@"):
+        return "'" + text
+    return text
+
+
+@admin_bp.route("/audit-logs/export.csv")
+@role_required("administrator")
+def export_audit_logs_csv():
+    """Export filtered system audit logs as CSV for administrator review."""
+    q = request.args.get("q", "").strip()
+    action_filter = request.args.get("action", "").strip()
+
+    query = AuditLog.query
+    if q:
+        like_term = f"%{q}%"
+        query = query.filter(
+            db.or_(
+                AuditLog.actor_email.ilike(like_term),
+                AuditLog.details.ilike(like_term),
+                AuditLog.action.ilike(like_term),
+            )
+        )
+    if action_filter:
+        query = query.filter(AuditLog.action == action_filter)
+
+    logs = query.order_by(AuditLog.timestamp.desc(), AuditLog.id.desc()).limit(1000).all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(["ID", "Timestamp (UTC)", "Actor Email", "Action", "Target Type", "Target ID", "Details"])
+    for entry in logs:
+        writer.writerow(
+            [
+                entry.id,
+                entry.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+                _csv_safe(entry.actor_email or "System/Anonymous"),
+                _csv_safe(entry.action),
+                _csv_safe(entry.target_type or ""),
+                entry.target_id if entry.target_id is not None else "",
+                _csv_safe(entry.details or ""),
+            ]
+        )
+
+    log_audit_event(
+        action="audit_logs_exported",
+        actor=current_user,
+        details=f"Exported {len(logs)} audit log entries as CSV.",
+    )
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={"Content-Disposition": "attachment; filename=tracevault_audit_logs.csv"},
     )
