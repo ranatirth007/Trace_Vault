@@ -42,4 +42,10 @@ document.addEventListener("DOMContentLoaded", function () {
             }
         });
     });
+
+    document.querySelectorAll("button[data-print]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+            window.print();
+        });
+    });
 });

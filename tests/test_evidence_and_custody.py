@@ -372,3 +372,57 @@ def test_custody_hash_chain_valid_and_detects_direct_db_tampering(app):
     tampered_detail = alice_c.get(f"/evidence/{ev_id}")
     assert b"Tampering Detected" in tampered_detail.data
     assert b"Chain Integrity Verified" not in tampered_detail.data
+
+
+def test_custody_report_and_csv_export_auth_and_content(app):
+    """Authorised users can view printable custody report and export CSV; others get 403."""
+    with app.app_context():
+        alice = _create_user("Alice", "alice@example.com", "investigator")
+        _create_user("Bob", "bob@example.com", "investigator")
+        inv = Investigation(
+            title="Export Case",
+            description="Testing exports.",
+            severity="medium",
+            status="open",
+            created_by=alice.id,
+        )
+        db.session.add(inv)
+        db.session.commit()
+        inv_id = inv.id
+
+    alice_c = app.test_client()
+    _login(alice_c, "alice@example.com")
+    page = alice_c.get(f"/evidence/create?investigation_id={inv_id}")
+    alice_c.post(
+        "/evidence/create",
+        data={
+            "csrf_token": extract_csrf_token(page.data),
+            "investigation_id": str(inv_id),
+            "evidence_name": "export_test.log",
+            "evidence_type": "log_file",
+            "description": "=FORMULA_TEST",
+            "sha256_hash": "e" * 64,
+        },
+        content_type="multipart/form-data",
+    )
+
+    with app.app_context():
+        ev_id = Evidence.query.filter_by(evidence_name="export_test.log").first().id
+
+    report_resp = alice_c.get(f"/evidence/{ev_id}/custody-report")
+    assert report_resp.status_code == 200
+    assert b"Chain-of-Custody Certificate" in report_resp.data
+
+    csv_resp = alice_c.get(f"/evidence/{ev_id}/custody-export.csv")
+    assert csv_resp.status_code == 200
+    assert "text/csv" in csv_resp.content_type
+    assert b"Evidence Created" in csv_resp.data
+
+    # Unauthorised investigator blocked
+    bob_c = app.test_client()
+    _login(bob_c, "bob@example.com")
+    assert bob_c.get(f"/evidence/{ev_id}/custody-report").status_code == 403
+    assert bob_c.get(f"/evidence/{ev_id}/custody-export.csv").status_code == 403
+
+    with app.app_context():
+        assert AuditLog.query.filter_by(action="custody_exported", target_id=ev_id).first() is not None

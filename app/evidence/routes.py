@@ -1,9 +1,11 @@
 """Routes for evidence CRUD, SHA-256 integrity checks, chain of custody, and reviews."""
 
+import csv
 import hashlib
+import io
 import os
 import uuid
-from flask import abort, current_app, flash, redirect, render_template, request, url_for
+from flask import Response, abort, current_app, flash, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 from werkzeug.utils import secure_filename
 
@@ -491,6 +493,115 @@ def review_evidence(ev_id: int):
         flash("Evidence review and verification recorded.", "success")
 
     return redirect(url_for("evidence.detail", ev_id=ev.id))
+
+
+def _csv_safe(value) -> str:
+    """Neutralise spreadsheet formula injection in exported CSV cells."""
+    text = "" if value is None else str(value)
+    if text and text[0] in ("=", "+", "-", "@"):
+        return "'" + text
+    return text
+
+
+@evidence_bp.route("/<int:ev_id>/custody-report")
+@login_required
+def custody_report(ev_id: int):
+    """Render a printable Chain-of-Custody report for an authorised user."""
+    ev = db.get_or_404(Evidence, ev_id)
+    if not can_view_evidence(current_user, ev):
+        log_audit_event(
+            action="access_denied",
+            actor=current_user,
+            target_type="evidence",
+            target_id=ev.id,
+            details="Unauthorised attempt to view custody report.",
+        )
+        abort(403)
+
+    custody_records = ev.custody_records.all()
+    chain_status = verify_custody_chain(custody_records)
+    reviews = ev.reviews.all()
+    log_audit_event(
+        action="custody_report_viewed",
+        actor=current_user,
+        target_type="evidence",
+        target_id=ev.id,
+        details=f"Viewed printable custody report for evidence #{ev.id}.",
+    )
+    return render_template(
+        "evidence/custody_report.html",
+        evidence=ev,
+        custody_records=custody_records,
+        chain_status=chain_status,
+        reviews=reviews,
+        generated_at=utcnow(),
+    )
+
+
+@evidence_bp.route("/<int:ev_id>/custody-export.csv")
+@login_required
+def custody_export_csv(ev_id: int):
+    """Export chronological Chain-of-Custody history as a CSV file."""
+    ev = db.get_or_404(Evidence, ev_id)
+    if not can_view_evidence(current_user, ev):
+        log_audit_event(
+            action="access_denied",
+            actor=current_user,
+            target_type="evidence",
+            target_id=ev.id,
+            details="Unauthorised attempt to export custody CSV.",
+        )
+        abort(403)
+
+    custody_records = ev.custody_records.all()
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    writer.writerow(
+        [
+            "Entry ID",
+            "Evidence ID",
+            "Timestamp (UTC)",
+            "Action",
+            "Performed By",
+            "Role",
+            "Previous Status",
+            "New Status",
+            "Notes",
+            "Previous Hash",
+            "Entry Hash",
+        ]
+    )
+    for c in custody_records:
+        writer.writerow(
+            [
+                c.id,
+                c.evidence_id,
+                c.timestamp.strftime("%Y-%m-%d %H:%M:%S"),
+                _csv_safe(c.action),
+                _csv_safe(c.actor.name),
+                _csv_safe(c.actor.role),
+                _csv_safe(c.previous_status or ""),
+                _csv_safe(c.new_status or ""),
+                _csv_safe(c.notes or ""),
+                c.previous_hash or "",
+                c.entry_hash or "",
+            ]
+        )
+
+    log_audit_event(
+        action="custody_exported",
+        actor=current_user,
+        target_type="evidence",
+        target_id=ev.id,
+        details=f"Exported {len(custody_records)} custody entries as CSV.",
+    )
+    return Response(
+        buf.getvalue(),
+        mimetype="text/csv",
+        headers={
+            "Content-Disposition": f"attachment; filename=custody_evidence_{ev.id}.csv"
+        },
+    )
 
 
 @evidence_bp.route("/<int:ev_id>/delete", methods=["POST"])
