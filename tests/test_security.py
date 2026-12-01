@@ -115,3 +115,58 @@ def test_admin_audit_log_csv_export_and_rbac(app):
     assert csv_resp.status_code == 200
     assert "text/csv" in csv_resp.content_type
     assert b"login_success" in csv_resp.data
+
+
+def test_csv_export_neutralises_formula_injection(app):
+    """Spreadsheet formula payloads in exported CSV cells are prefixed with a single quote."""
+    with app.app_context():
+        _create_user("Admin", "admin@example.com", "administrator")
+        from app.models import AuditLog
+
+        db.session.add(
+            AuditLog(
+                actor_email="=CMD|' /C calc'!A0",
+                action="test_formula",
+                details="+1+1",
+            )
+        )
+        db.session.commit()
+
+    admin_c = app.test_client()
+    _login(admin_c, "admin@example.com")
+    csv_resp = admin_c.get("/admin/audit-logs/export.csv?action=test_formula")
+    assert csv_resp.status_code == 200
+    assert b"'=CMD|" in csv_resp.data
+    assert b"'+1+1" in csv_resp.data
+
+
+def test_custody_append_only_no_edit_or_delete_routes(app):
+    """Hypothetical custody edit/delete endpoints are rejected with 404 or 405."""
+    with app.app_context():
+        _create_user("Inv", "inv@example.com", "investigator")
+
+    c = app.test_client()
+    _login(c, "inv@example.com")
+    for method in ("get", "post", "put", "patch", "delete"):
+        resp = getattr(c, method)("/evidence/custody/1/delete")
+        assert resp.status_code in (400, 404, 405)
+
+
+def test_deactivated_user_blocked_immediately(app):
+    """Deactivating a user immediately blocks their access on protected routes."""
+    with app.app_context():
+        user = _create_user("Temp", "temp@example.com", "investigator")
+        user_id = user.id
+
+    c = app.test_client()
+    _login(c, "temp@example.com")
+    assert c.get("/dashboard").status_code == 200
+
+    with app.app_context():
+        u = db.session.get(User, user_id)
+        u.is_active = False
+        db.session.commit()
+
+    blocked = c.get("/dashboard", follow_redirects=False)
+    assert blocked.status_code == 302
+    assert "/auth/login" in blocked.headers["Location"]
