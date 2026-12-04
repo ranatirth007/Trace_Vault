@@ -1,5 +1,3 @@
-"""Tests for Milestone 4: Flask application structure, DB schema, and headers."""
-
 from sqlalchemy import inspect, text
 
 from app.extensions import db
@@ -32,7 +30,7 @@ def test_index_route_and_security_headers(client):
     """Verify the landing page loads and sets baseline security headers."""
     response = client.get("/")
     assert response.status_code == 200
-    assert b"TraceVault" in response.data
+    assert b"Evidra" in response.data
     assert response.headers.get("X-Content-Type-Options") == "nosniff"
     assert response.headers.get("X-Frame-Options") == "DENY"
     assert response.headers.get("Referrer-Policy") == "strict-origin-when-cross-origin"

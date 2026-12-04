@@ -1,8 +1,8 @@
-# TraceVault — Secure Digital Evidence Chain-of-Custody Management System
+# Evidra — Secure Digital Evidence Chain-of-Custody Management System
 
-TraceVault is a Flask-based web application for managing digital evidence metadata, SHA-256 integrity hashes, verification reviews, and hash-chained chain-of-custody records during cybersecurity investigations.
+Evidra is a Flask-based web application for managing digital evidence metadata, SHA-256 integrity hashes, verification reviews, and hash-chained chain-of-custody records during cybersecurity investigations.
 
-> **Scope Note:** TraceVault manages digital evidence metadata, optional isolated file uploads, and integrity verification records. It is not a forensic disk-recovery or malware-analysis tool.
+> **Scope Note:** Evidra manages digital evidence metadata, optional isolated file uploads, and integrity verification records. It is not a forensic disk-recovery or malware-analysis tool.
 
 ---
 
@@ -12,7 +12,7 @@ TraceVault is a Flask-based web application for managing digital evidence metada
 - **Role-Based Dashboards:** Dedicated dashboards with live statistics for `administrator`, `investigator`, and `reviewer` roles.
 - **Investigation Management:** Create, view, update, search, filter (by status and severity), assign reviewers, and delete empty investigations.
 - **Evidence Management:** Register evidence metadata with manual SHA-256 hashes or optional file upload (server computes SHA-256 via `hashlib`, enforces extension allow-list and 10 MB size limit, and stores files in an isolated `instance/uploads/` directory).
-- **Evidence Verification:** Assigned reviewers record verification decisions (`verified`, `needs_info`, `rejected`) with notes. When original uploaded bytes are present, TraceVault recalculates SHA-256 and flags any mismatch.
+- **Evidence Verification:** Assigned reviewers record verification decisions (`verified`, `needs_info`, `rejected`) with notes. When original uploaded bytes are present, Evidra recalculates SHA-256 and flags any mismatch.
 - **Hash-Chained Chain of Custody:** Chronological handling history automatically recorded on evidence creation, metadata updates, verification requests, and reviews. Each entry stores `previous_hash` and `entry_hash` (SHA-256), enabling live tamper detection alongside a printable report (`/evidence/<id>/custody-report`) and formula-safe CSV export.
 - **System Audit Logging:** Records logins, failed logins, password changes, registrations, role changes, account activation/deactivation, investigation/evidence lifecycle events, exports, and `access_denied` (`403`) attempts, with filtered CSV export for administrators.
 
@@ -97,7 +97,7 @@ tracevault/
 
 1. **Administrator:** Sign in and open **Users** to create Investigator and Reviewer accounts (or promote self-registered investigators). Use **Audit Logs** to monitor logins, exports, and `access_denied` events, or export filtered logs to CSV.
 2. **Investigator:** Register or sign in, create an **Investigation**, optionally assign a **Reviewer**, and register **Evidence** (upload a file for automatic SHA-256 hashing or supply a 64-character hex digest). Click **Request Verification** when ready, or export the **Printable Report / CSV**.
-3. **Reviewer:** Sign in to view **Assigned Cases**, inspect evidence metadata and custody history, and submit a verification decision (`Verified`, `Needs More Information`, or `Rejected`)—TraceVault recalculates stored file hashes automatically.
+3. **Reviewer:** Sign in to view **Assigned Cases**, inspect evidence metadata and custody history, and submit a verification decision (`Verified`, `Needs More Information`, or `Rejected`)—Evidra recalculates stored file hashes automatically.
 
 ---
 
@@ -146,7 +146,7 @@ Static Analysis (**Bandit SAST**):
 
 ## Known Limitations
 
-1. **Local Database Storage:** TraceVault enforces application-layer append-only custody records with SHA-256 hash chaining (so direct database edits are *detectable* in the UI). However, SQLite is a single-writer local file without hardware write-once storage or external trusted timestamping.
+1. **Local Database Storage:** Evidra enforces application-layer append-only custody records with SHA-256 hash chaining (so direct database edits are *detectable* in the UI). However, SQLite is a single-writer local file without hardware write-once storage or external trusted timestamping.
 2. **Production Deployment:** Local development runs over HTTP (`SESSION_COOKIE_SECURE=False`). Production use requires HTTPS with `ProductionConfig` and a multi-user database such as PostgreSQL.
 
 ---
