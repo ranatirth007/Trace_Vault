@@ -30,7 +30,7 @@ Evidra is a Flask-based web application for managing digital evidence metadata, 
 ## Project Structure
 
 ```
-tracevault/
+Evidra/
 ├── app/
 │   ├── __init__.py          # Application factory, security headers, error handlers, CLI
 │   ├── config.py            # Development, Testing, and Production configurations
